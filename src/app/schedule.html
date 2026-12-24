@@ -1,0 +1,48 @@
+<section class="wrap" aria-labelledby="concerts">
+  <div class="heading" reveal>
+    <div>
+      <p class="eyebrow">The Last Spotlight · 2027</p>
+      <h2 id="concerts">{{ text().dates }} <sup>{{ rows().length }}</sup></h2>
+    </div>
+    <div class="filter">
+      @if (city()) {
+        <button class="reset" (click)="city.set(''); focusFilter()">{{ text().reset }}</button>
+      }
+      <app-city-picker [options]="options()" [allLabel]="text().all" [label]="text().choose" [(value)]="city" />
+    </div>
+  </div>
+  <ul aria-live="polite">
+    @for (show of rows(); track show.id; let i = $index) {
+      <li reveal [style.--d]="i * 90 + 'ms'" [class.sold]="!show.price">
+        <time class="date" [attr.datetime]="show.date">
+          <strong>{{ show.day }}</strong>
+          <span>{{ show.month }}<small>{{ show.year }}</small></span>
+        </time>
+        <div class="city">
+          <h3><span class="fill" [attr.data-text]="show.city[locale()]">{{ show.city[locale()] }}</span></h3>
+          <span class="code">{{ show.country }}</span>
+        </div>
+        <div class="venue">
+          {{ show.venue }}
+          <time [attr.datetime]="show.time"><app-icon name="clock" />{{ show.time }}</time>
+        </div>
+        <div class="price">
+          @if (show.price) {
+            <span>{{ text().from }} <b>{{ show.price }}</b></span>
+            @if (show.limited) { <span class="limited">{{ text().limited }}</span> }
+          } @else {
+            <span aria-hidden="true">—</span>
+          }
+        </div>
+        @if (show.price) {
+          <button #pick class="seats" [attr.data-concert]="show.id" (click)="select.emit({ id: show.id, trigger: pick })">
+            {{ text().seats }}<app-icon name="up" class="arrow" />
+          </button>
+        } @else {
+          <span class="sold-out">{{ text().soldOut }}</span>
+        }
+      </li>
+    }
+  </ul>
+  <p id="availability" reveal>{{ text().note }}</p>
+</section>

@@ -1,0 +1,50 @@
+<section id="tour" tabindex="-1" aria-labelledby="title">
+  <div class="stage">
+    <video #bg class="bg" [muted]="true" loop playsinline preload="auto" poster="media/queen/hero-stadium.webp"
+      src="media/queen/radio-ga-ga-1080p.mp4" aria-hidden="true"
+      (playing)="playing.set(true)" (pause)="playing.set(false)"></video>
+    <div class="shade"></div>
+    <div class="beams" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="grain" aria-hidden="true"></div>
+  </div>
+  <div class="wrap intro">
+    <p class="eyebrow rise">{{ text().tourName }} <span aria-hidden="true">✦</span> 2027</p>
+    <h1 id="title" lang="en">
+      <span class="word">@for (ch of letters; track $index) {<span class="ch" [style.--i]="$index">{{ ch }}</span>}</span>
+      <em class="rise">The Last Spotlight</em>
+    </h1>
+    <p class="tagline rise">{{ text().tagline }}</p>
+    <div class="actions rise">
+      <button class="gold" (click)="dates.emit()"><app-icon name="calendar" />{{ text().seeDates }}</button>
+      <button #watchNow class="watch" (click)="watch.emit(watchNow)">
+        <span class="play"><app-icon name="play" /></span>
+        {{ text().watch }} Radio Ga Ga
+      </button>
+    </div>
+  </div>
+  <div class="wrap dock rise">
+    <div class="left">
+      @if (countdown(); as parts) {
+        <div class="countdown" role="timer" aria-live="off">
+          <span class="label">{{ text().countdown }}</span>
+          @for (p of parts; track $index) {
+            <span class="cell"><b>{{ p.n }}</b><small>{{ p.unit }}</small></span>
+          }
+        </div>
+      }
+      <p class="demo">{{ text().demo }}</p>
+    </div>
+    <div class="controls">
+      <button (click)="toggle(bg)" [attr.aria-label]="playing() ? text().pause : text().resume">
+        <app-icon [name]="playing() ? 'pause' : 'play'" />
+      </button>
+      <button (click)="sound(bg)" [attr.aria-pressed]="!muted()" [attr.aria-label]="muted() ? text().soundOn : text().soundOff">
+        <app-icon [name]="muted() ? 'muted' : 'sound'" />
+        <span class="eq" [class.on]="!muted() && playing()" aria-hidden="true"><i></i><i></i><i></i></span>
+      </button>
+    </div>
+  </div>
+  <div class="ticker" aria-hidden="true">
+    <div>@for (n of [0, 1]; track n) {<span>Radio Ga Ga ✦ We Will Rock You ✦ Bohemian Rhapsody ✦ London ✦ Paris ✦ Berlin ✦ Vienna ✦ Barcelona ✦&nbsp;</span>}</div>
+  </div>
+</section>

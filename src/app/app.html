@@ -1,0 +1,76 @@
+<ng-template #brand>
+  <a class="brand" [routerLink]="['/', locale()]" (click)="jump('tour')" [attr.aria-label]="'Queen · ' + text().top">
+    <img src="queen-crest.png" width="55" height="44" alt="" />
+    <span>QUEEN</span>
+  </a>
+</ng-template>
+
+<ng-template #languages>
+  <div class="languages">
+    <a routerLink="/ru" lang="ru" aria-label="Русский" [attr.aria-current]="locale() === 'ru' ? 'page' : null">RU</a>
+    <span aria-hidden="true">/</span>
+    <a routerLink="/en" lang="en" aria-label="English" [attr.aria-current]="locale() === 'en' ? 'page' : null">EN</a>
+  </div>
+</ng-template>
+
+<header [class.solid]="scrolled() || menuOpen()" (focusout)="leaveHeader(header, $event.relatedTarget)" #header>
+  <div class="wrap bar">
+    <ng-container *ngTemplateOutlet="brand" />
+    <div class="tools">
+      <ng-container *ngTemplateOutlet="languages" />
+      @if (booking.selected().length && !booking.open()) {
+        <button class="cart" (click)="resumeCart()" [attr.aria-label]="text().cart + ': ' + booking.selected().length">
+          <app-icon name="lock" /><b>{{ booking.selected().length }}</b><span>{{ clock() }}</span>
+        </button>
+      }
+      <button class="choose" (click)="jump('dates', true)">
+        <app-icon name="pin" />{{ text().choose }}
+      </button>
+      <button #menuButton class="menu" [attr.aria-expanded]="menuOpen()" aria-controls="nav"
+        [attr.aria-label]="text().menu" (click)="menuOpen.set(!menuOpen())">
+        <app-icon [name]="menuOpen() ? 'close' : 'menu'" />
+      </button>
+    </div>
+    <nav id="nav" [class.open]="menuOpen()" [attr.aria-label]="text().nav">
+      @for (key of sections; track key) {
+        <button [attr.aria-current]="active() === key ? 'location' : null" (click)="jump(key)">{{ text()[key] }}</button>
+      }
+    </nav>
+  </div>
+</header>
+
+<main (click)="menuOpen.set(false)">
+  <app-hero #hero [locale]="locale()" (dates)="jump('dates')" (watch)="watch($event)" />
+  <app-schedule id="dates" tabindex="-1" [locale]="locale()" (select)="openSeats($event)" />
+  <app-recordings id="videos" tabindex="-1" [locale]="locale()" (started)="hero.pauseBackground()" />
+  <app-gallery id="gallery" tabindex="-1" [locale]="locale()" />
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-top">
+      <p class="logo">Queen <em>The Last Spotlight</em></p>
+      <p class="note">{{ text().fanProject }}</p>
+    </div>
+    <div class="foot-dev">
+      <p><span class="label">{{ text().developer }}</span>{{ text().madeBy }} <b>{{ text().author }}</b></p>
+      <ul class="social">
+        @for (link of social; track link.href) {
+          <li>
+            <a [href]="link.href" [attr.target]="link.external ? '_blank' : null"
+              [attr.rel]="link.external ? 'noopener noreferrer' : null">
+              <app-icon [name]="link.icon" />{{ link.label }}
+            </a>
+          </li>
+        }
+      </ul>
+    </div>
+    <div class="base">
+      <p>{{ text().footer }}</p>
+      <ng-container *ngTemplateOutlet="languages" />
+      <button (click)="jump('tour')">{{ text().top }}<app-icon name="up" /></button>
+    </div>
+  </div>
+</footer>
+
+<app-seat-dialog [locale]="locale()" (closed)="seatsClosed()" />

@@ -1,0 +1,45 @@
+<section class="wrap" aria-labelledby="recordings">
+  <div reveal>
+    <p class="eyebrow">{{ text().videos }}</p>
+    <h2 id="recordings">{{ text().stadium }}</h2>
+  </div>
+  <div class="covers">
+    @for (song of songs; track song.title; let i = $index) {
+      <button #cover reveal [style.--d]="i * 140 + 'ms'" (click)="play(i, cover)"
+        [attr.aria-label]="text().watch + ' ' + song.title">
+        <video class="preview" [muted]="true" loop playsinline preload="none" aria-hidden="true"
+          [poster]="'media/queen/' + song.image" [attr.data-src]="'media/queen/' + encode(song.video)"></video>
+        <span class="num" aria-hidden="true">0{{ i + 1 }}</span>
+        <span class="play"><app-icon name="play" /></span>
+        <span class="title" lang="en">{{ song.title }}</span>
+      </button>
+    }
+  </div>
+  <dialog #dialog class="player" [attr.aria-label]="current().title" (cancel)="cancel($event)"
+    (click)="$event.target === dialog && close()">
+    <!-- Media events do not bubble, so play state is tracked on the video itself. -->
+    <div class="frame" [class.playing]="playing()" (pointerdown)="wake()" (pointermove)="playing() && wake()">
+      <div class="bar">
+        <p class="eyebrow" lang="en">0{{ (active() ?? 0) + 1 }} · {{ current().title }}</p>
+        <button class="close" (click)="close()" [attr.aria-label]="text().close"><app-icon name="close" /></button>
+      </div>
+      <video #player controls playsinline preload="none" [hidden]="failed()"
+        [attr.aria-label]="current().title" (error)="active() !== null && failed.set(true)"
+        (playing)="playing.set(true); wake()" (pause)="playing.set(false)"></video>
+      @if (failed() && active() !== null) {
+        <div class="error">
+          <img [src]="'media/queen/' + current().image" [alt]="current().alt[locale()]" />
+          <p role="alert">{{ text().error }}</p>
+          <button class="gold" (click)="play(active()!)">{{ text().retry }}</button>
+        </div>
+      }
+      <div class="switch" [class.idle]="idle()">
+        @for (song of songs; track song.title; let i = $index) {
+          <button [attr.aria-pressed]="active() === i" (click)="play(i)" lang="en">
+            <img [src]="'media/queen/' + song.image" alt="" />{{ song.title }}
+          </button>
+        }
+      </div>
+    </div>
+  </dialog>
+</section>

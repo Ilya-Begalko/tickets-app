@@ -1,0 +1,220 @@
+<dialog #dialog class="dialog" aria-labelledby="dialog-title" (cancel)="cancel($event)">
+  @if (booking.open() && details(); as show) {
+    <header class="top">
+      <button class="back" (click)="close()"><app-icon name="up" class="left" />{{ text().back }}</button>
+      <div class="event">
+        <p class="eyebrow">{{ text().seatsDialog }}</p>
+        <h2 id="dialog-title">{{ show.city[locale()] }} <span>{{ show.venue }}</span></h2>
+        <p class="when"><time [attr.datetime]="show.date">{{ show.day }} {{ show.month }} {{ show.year }}</time> · {{ show.time }}</p>
+      </div>
+      <div class="side">
+        <span class="badge">{{ text().demo }}</span>
+        <div class="languages">
+          <a routerLink="/ru" lang="ru" [attr.aria-current]="locale() === 'ru' ? 'page' : null">RU</a>
+          <a routerLink="/en" lang="en" [attr.aria-current]="locale() === 'en' ? 'page' : null">EN</a>
+        </div>
+      </div>
+    </header>
+
+    <div class="body">
+      @if (booking.step() === 'done') {
+        <section class="stub-wrap" aria-labelledby="stub-title">
+          <article class="stub">
+            <div class="stub-main">
+              <p class="eyebrow">{{ text().stubTitle }}</p>
+              <h3 id="stub-title" lang="en">Queen <em>The Last Spotlight</em></h3>
+              <dl>
+                <div><dt>{{ show.city[locale()] }}</dt><dd>{{ show.venue }}</dd></div>
+                <div><dt>{{ show.day }} {{ show.month }} {{ show.year }}</dt><dd>{{ show.time }}</dd></div>
+              </dl>
+              <ul>
+                @for (line of booking.lines(); track line.id) {
+                  <li>{{ text().sector }} {{ line.sector }} · {{ text().row }} {{ line.row }} · {{ text().seat }} {{ line.number }}</li>
+                }
+              </ul>
+            </div>
+            <div class="stub-side">
+              <img src="queen-crest.png" alt="" width="90" height="72" />
+              <p class="sum">{{ money(booking.total()) }}</p>
+              <p class="stamp">{{ text().stubDemo }}</p>
+            </div>
+          </article>
+          <p class="stub-note" role="status">{{ text().stubNote }}</p>
+          <div class="stub-actions">
+            <button class="ghost" (click)="downloadIcs()"><app-icon name="calendar" />{{ text().calendar }}</button>
+            <a class="ghost" [href]="routeUrl()" target="_blank" rel="noopener noreferrer"><app-icon name="pin" />{{ text().route }}</a>
+            <button class="gold" (click)="close()">{{ text().back }}</button>
+          </div>
+        </section>
+      } @else {
+        <section class="stage-area" [class.list]="mode() === 'list'">
+          <div class="toolbar">
+            <div class="tabs" role="group">
+              <button [attr.aria-pressed]="mode() === 'map'" (click)="mode.set('map')">{{ text().map }}</button>
+              <button [attr.aria-pressed]="mode() === 'list'" (click)="mode.set('list')">{{ text().list }}</button>
+            </div>
+            <ul class="legend">
+              <li><i class="free"></i>{{ text().legendFree }}</li>
+              <li><i class="taken"></i>{{ text().legendTaken }}</li>
+              <li><i class="picked"></i>{{ text().legendPicked }}</li>
+            </ul>
+          </div>
+
+          @if (mode() === 'map') {
+            <div class="map-wrap">
+              <svg #map class="map" [attr.viewBox]="viewBox()" preserveAspectRatio="xMidYMid meet"
+                [class.zoomed]="!!openSector()" [style.--k]="scale()"
+                (pointerdown)="pointerDown($event)" (pointermove)="pointerMove($event)"
+                (pointerup)="pointerUp($event)" (pointercancel)="pointerUp($event)" (wheel)="wheel($event)">
+                <defs>
+                  <pattern id="hatch" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                    <line class="hatch-line" y2="3" stroke-width="1" opacity=".5" />
+                  </pattern>
+                  <radialGradient id="glow" cx="50%" cy="0%" r="80%">
+                    <stop class="glow-a" offset="0" stop-opacity=".35" />
+                    <stop class="glow-b" offset="1" stop-opacity="0" />
+                  </radialGradient>
+                </defs>
+                <path class="light" d="M440 88 L200 700 H800 L560 88Z" fill="url(#glow)" />
+                <rect class="stage" [attr.x]="stage.x" [attr.y]="stage.y" [attr.width]="stage.w" [attr.height]="stage.h" rx="4" />
+                <text class="stage-label" x="500" y="67">{{ text().stage }}</text>
+                <rect class="runway" x="486" y="88" width="28" height="246" />
+                @for (sector of sectors; track sector.id) {
+                  @let free = availability().get(sector.id)!.size;
+                  <g class="sector" [class]="sector.zone" [class.active]="openSector()?.id === sector.id"
+                    [class.sold]="!free" role="button" tabindex="0" [attr.aria-label]="sectorLabel(sector)"
+                    (click)="openSectorById(sector)" (keydown.enter)="openSectorById(sector)"
+                    (keydown.space)="$event.preventDefault(); openSectorById(sector)"
+                    (pointerenter)="hint.set(sectorLabel(sector))">
+                    <path [attr.d]="sector.path" />
+                    @if (openSector()?.id !== sector.id) {
+                      <text class="sector-id" [attr.x]="sector.labelAt[0]" [attr.y]="sector.labelAt[1] - 4">{{ sector.id }}</text>
+                      <text class="sector-meta" [attr.x]="sector.labelAt[0]" [attr.y]="sector.labelAt[1] + 14">
+                        {{ free ? free + ' · ' + sectorPrice(sector) : text().soldOut }}
+                      </text>
+                    }
+                  </g>
+                }
+                <g class="seats" role="group" [attr.aria-label]="openSector() ? text().sector + ' ' + openSector()!.id : null">
+                  @for (seat of seats(); track seat.id) {
+                    @let picked = selectedSet().has(seat.id);
+                    <g class="seat" [class.free]="seat.free" [class.taken]="!seat.free" [class.picked]="picked"
+                      [attr.data-seat]="seat.id" role="checkbox" [attr.aria-checked]="picked"
+                      [attr.aria-disabled]="!seat.free" [attr.aria-label]="seatLabel(seat)"
+                      [attr.tabindex]="cursor() === seat.id ? 0 : -1"
+                      [attr.transform]="'translate(' + seat.x + ' ' + seat.y + ')'"
+                      (click)="toggleSeat(seat)" (keydown)="seatKey($event, seat)"
+                      (focus)="hint.set(seatLabel(seat))" (pointerenter)="hint.set(seatLabel(seat))">
+                      <circle class="hit" r="7" />
+                      <circle class="dot" r="4.4" />
+                      @if (picked) {
+                        <path class="mark" d="M-2.2 0 l1.5 1.6 3-3.4" />
+                      } @else if (!seat.free) {
+                        <path class="mark" d="M-1.8-1.8l3.6 3.6m0-3.6-3.6 3.6" />
+                      } @else {
+                        <text class="num" y="1.5">{{ seat.number }}</text>
+                      }
+                    </g>
+                  }
+                </g>
+              </svg>
+              <div class="zoom">
+                <button (click)="zoom(1.4)" [attr.aria-label]="text().zoomIn">+</button>
+                <button (click)="zoom(1 / 1.4)" [attr.aria-label]="text().zoomOut">−</button>
+                <button class="whole" (click)="whole()">{{ text().whole }}</button>
+              </div>
+              @if (!openSector()) {
+                <p class="pick-hint">{{ text().pickSector }}</p>
+              }
+            </div>
+          } @else {
+            <div class="seat-list">
+              @for (sector of sectors; track sector.id) {
+                @let rows = listSeats(sector);
+                <details [open]="openSector()?.id === sector.id">
+                  <summary>
+                    <b>{{ text().sector }} {{ sector.id }}</b>
+                    <span>{{ text().zones[sector.zone] }}</span>
+                    <span class="meta">{{ rows.length ? availability().get(sector.id)!.size + ' · ' + sectorPrice(sector) : text().soldOut }}</span>
+                  </summary>
+                  @for (row of rows; track row[0]) {
+                    <div class="list-row" role="group" [attr.aria-label]="text().row + ' ' + row[0]">
+                      <span>{{ text().row }} {{ row[0] }}</span>
+                      <div>
+                        @for (n of row[1]; track n) {
+                          @let id = sector.id + '-' + row[0] + '-' + n;
+                          <button [attr.aria-pressed]="selectedSet().has(id)"
+                            [attr.aria-label]="text().sector + ' ' + sector.id + ', ' + text().row + ' ' + row[0] + ', ' + text().seat + ' ' + n"
+                            (click)="listToggle(sector, row[0], n)">{{ n }}</button>
+                        }
+                      </div>
+                    </div>
+                  } @empty {
+                    <p class="none">{{ text().noFreeSeats }}</p>
+                  }
+                </details>
+              }
+            </div>
+          }
+          <p class="hint" aria-live="polite">{{ hint() }}</p>
+        </section>
+
+        <aside class="panel" [class.expanded]="sheet()" [attr.aria-label]="text().order">
+          <button class="summary" [attr.aria-expanded]="sheet()" (click)="sheet.set(!sheet())">
+            <span>{{ count(booking.selected().length) }} · <b>{{ money(booking.total()) }}</b></span>
+            <app-icon name="chevron" />
+          </button>
+          <div class="panel-body">
+            @if (booking.step() === 'review') {
+              <h3>{{ text().reviewTitle }}</h3>
+            } @else {
+              <h3>{{ text().order }} <small>{{ booking.selected().length }}/{{ max }}</small></h3>
+            }
+            <ul class="lines">
+              @for (line of booking.lines(); track line.id) {
+                <li>
+                  <div>
+                    <b>{{ text().sector }} {{ line.sector }}</b>
+                    <span>{{ text().row }} {{ line.row }} · {{ text().seat }} {{ line.number }}</span>
+                  </div>
+                  <span class="price">{{ money(line.price) }}</span>
+                  @if (booking.step() === 'seats') {
+                    <button class="remove" (click)="booking.toggle(line.id)"
+                      [attr.aria-label]="text().remove + ': ' + text().sector + ' ' + line.sector + ', ' + text().row + ' ' + line.row + ', ' + text().seat + ' ' + line.number">
+                      <app-icon name="close" />
+                    </button>
+                  }
+                </li>
+              } @empty {
+                <li class="empty">{{ text().empty }}</li>
+              }
+            </ul>
+            @if (booking.remaining()) {
+              <p class="held" [class.soon]="booking.remaining() < 60_000"><app-icon name="clock" />{{ text().hold }} <b>{{ clock() }}</b></p>
+            } @else if (booking.expired()) {
+              <p class="limit" role="alert">{{ text().expired }}</p>
+            }
+            @if (booking.limitHit()) {
+              <p class="limit" role="alert">{{ text().limit }}</p>
+            }
+            <div class="total" aria-live="polite">
+              <span>{{ text().total }} · {{ count(booking.selected().length) }}</span>
+              <b>{{ money(booking.total()) }}</b>
+            </div>
+            <p class="fine">{{ text().noFees }}. {{ text().reload }}</p>
+          </div>
+          <div class="panel-actions">
+            @if (booking.step() === 'review') {
+              <button class="ghost" (click)="booking.step.set('seats')">{{ text().edit }}</button>
+              <button class="gold" (click)="booking.confirm()">{{ text().confirm }}</button>
+            } @else {
+              <button class="gold" [disabled]="!booking.selected().length" (click)="booking.step.set('review'); sheet.set(true)">
+                {{ text().next }}
+              </button>
+            }
+          </div>
+        </aside>
+      }
+    </div>
+  }
+</dialog>

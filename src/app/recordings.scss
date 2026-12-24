@@ -1,0 +1,200 @@
+:host { display: block; }
+.wrap { padding-block: clamp(70px, 8vw, 130px); }
+h2 { margin: 14px 0 36px; font-size: clamp(56px, 7vw, 120px); }
+.covers {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: 1.85fr 1fr;
+  grid-template-rows: 1fr 1fr;
+}
+.covers button {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  justify-content: start;
+  align-items: end;
+  gap: 16px;
+  padding: clamp(18px, 2vw, 32px);
+  aspect-ratio: 16 / 9;
+  text-align: left;
+  --circle: 48px;
+  --icon: 18px;
+  border: 1px solid color-mix(in srgb, var(--ivory) 10%, transparent);
+  &:first-child {
+    grid-row: span 2;
+    aspect-ratio: auto;
+    --circle: clamp(60px, 5.4vw, 84px);
+    --icon: 24px;
+    gap: 22px;
+    .title { font-size: clamp(40px, 4.6vw, 76px); }
+  }
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(0deg, color-mix(in srgb, var(--ink) 94%, transparent), color-mix(in srgb, var(--ink) 40%, transparent) 38%, transparent 70%);
+    transition: opacity .5s;
+  }
+  &:hover {
+    .preview { transform: scale(1.06); filter: none; }
+    &::after { opacity: .75; }
+    .play { transform: scale(1.12); }
+  }
+}
+.preview {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(.6) contrast(1.1);
+  transition: transform 1.2s cubic-bezier(.2, .8, .1, 1), filter .8s;
+}
+.play { transition: transform .4s cubic-bezier(.2, .8, .1, 1), background-color .2s, color .2s; }
+.num {
+  position: absolute;
+  top: clamp(14px, 1.6vw, 26px);
+  right: clamp(16px, 1.8vw, 28px);
+  font: italic 600 22px/1 var(--display);
+  color: var(--gold);
+}
+.title {
+  display: grid;
+  align-items: center;
+  min-height: var(--circle);
+  font: 600 clamp(26px, 2.2vw, 36px)/1 var(--display);
+  letter-spacing: -.02em;
+}
+.player {
+  width: min(1100px, 94vw);
+  max-width: none;
+  max-height: 94dvh;
+  padding: 0;
+  border: 1px solid var(--rule);
+  color: var(--ivory);
+  background: var(--panel);
+  overflow: auto;
+  &[open] { animation: pop .4s cubic-bezier(.2, .8, .1, 1); }
+  &::backdrop { background: color-mix(in srgb, var(--void) 80%, transparent); backdrop-filter: blur(10px); animation: fade .3s; }
+}
+@keyframes pop { from { opacity: 0; transform: translateY(20px) scale(.96); } }
+@keyframes rise { from { transform: translateY(100%); } }
+@keyframes fade { from { opacity: 0; } }
+.frame { display: grid; }
+.bar { display: flex; justify-content: space-between; align-items: center; padding: 8px 8px 8px 20px; }
+.close { width: 48px; --icon: 22px; }
+video { display: block; width: 100%; max-height: 70dvh; aspect-ratio: 16 / 9; background: var(--shadow); }
+.switch {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: var(--rule);
+  button {
+    justify-content: start;
+    gap: 12px;
+    padding: 10px 14px;
+    background: var(--panel);
+    font: 600 18px var(--display);
+    text-align: left;
+    img { width: 64px; aspect-ratio: 16 / 9; object-fit: cover; filter: grayscale(.6); }
+    &[aria-pressed='true'] { color: var(--gold); box-shadow: inset 0 2px var(--gold); img { filter: none; } }
+  }
+}
+.error {
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: 16 / 9;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+  img { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; opacity: .25; }
+}
+@media (max-width: 900px) {
+  .covers { grid-template-columns: 1fr 1fr; grid-template-rows: auto; gap: 14px; }
+  .covers button:first-child { grid-column: 1 / -1; grid-row: auto; aspect-ratio: 16 / 9; }
+}
+@media (max-width: 700px) {
+  .covers { grid-template-columns: 1fr; }
+  .player {
+    width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    border: 0;
+    background: var(--void);
+    overflow: hidden;
+    &[open] { animation: rise .35s cubic-bezier(.2, .8, .1, 1); }
+  }
+  .frame { height: 100%; grid-template-rows: auto 1fr auto; }
+  .bar { padding: max(8px, env(safe-area-inset-top)) 6px 8px 18px; font-size: 15px; }
+  video, .error { align-self: center; max-height: none; }
+  .switch {
+    gap: 10px;
+    padding: 14px 14px max(14px, env(safe-area-inset-bottom));
+    background: none;
+    button {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+      padding: 0;
+      background: none;
+      font-size: 13px;
+      line-height: 1.15;
+      img { width: 100%; border-radius: 6px; outline: 1px solid color-mix(in srgb, var(--ivory) 10%, transparent); }
+      &[aria-pressed='true'] { box-shadow: none; img { outline: 2px solid var(--gold); } }
+    }
+  }
+  .covers button:first-child { --circle: 48px; --icon: 18px; gap: 14px; .title { font-size: 32px; } }
+}
+/* Phones held upright: turn the player sideways so the video fills the long edge. */
+@media (max-width: 700px) and (orientation: portrait) {
+  .player {
+    position: fixed;
+    inset: auto;
+    top: 50%;
+    left: 50%;
+    width: 100dvh;
+    height: 100dvw;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    translate: -50% -50%;
+    rotate: 90deg;
+    &[open] { animation: fade .3s; }
+  }
+  .bar { padding: 4px max(6px, env(safe-area-inset-bottom)) 4px max(18px, env(safe-area-inset-top)); }
+  .switch {
+    grid-template-columns: repeat(3, 1fr);
+    padding: 8px max(14px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-top));
+    button { flex-direction: row; align-items: center; font-size: 14px; img { width: 56px; } }
+  }
+}
+/* Phones turned sideways by hand. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .player { width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border: 0; background: var(--void); overflow: hidden; }
+  .frame { height: 100%; grid-template-rows: auto 1fr auto; }
+  video, .error { height: 100%; min-height: 0; }
+  .bar { padding-block: 0; }
+  .switch {
+    grid-template-columns: repeat(3, 1fr);
+    button { padding: 4px 14px; font-size: 15px; img { width: 44px; } }
+  }
+}
+/* Sideways playback: the picture fills the player, controls float over it and fade while it plays. */
+@media (max-width: 700px) and (orientation: portrait), (orientation: landscape) and (max-height: 500px) {
+  .frame { position: relative; display: block; height: 100%; background: var(--shadow); }
+  video, .error { position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; aspect-ratio: auto; }
+  .bar, .switch {
+    position: absolute;
+    left: 0;
+    right: 0;
+    z-index: 1;
+    transition: opacity .4s;
+  }
+  .bar { top: 0; background: linear-gradient(var(--void), transparent); }
+  .switch { bottom: 0; padding-block: 18px 8px; background: linear-gradient(transparent, var(--void)); button { background: none; } }
+  .frame.playing .switch.idle, .frame.playing:has(.switch.idle) .bar { opacity: 0; pointer-events: none; }
+}
