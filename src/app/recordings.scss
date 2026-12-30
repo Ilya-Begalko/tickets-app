@@ -149,22 +149,20 @@ video { display: block; width: 100%; max-height: 70dvh; aspect-ratio: 16 / 9; ba
   }
   .covers button:first-child { --circle: 48px; --icon: 18px; gap: 14px; .title { font-size: 32px; } }
 }
-/* Phones held upright: turn the player sideways so the video fills the long edge. */
-@media (max-width: 700px) and (orientation: portrait) {
-  .player {
-    position: fixed;
-    inset: auto;
-    top: 50%;
-    left: 50%;
-    width: 100dvh;
-    height: 100dvw;
-    max-width: none;
-    max-height: none;
-    margin: 0;
-    translate: -50% -50%;
-    rotate: 90deg;
-    &[open] { animation: fade .3s; }
-  }
+.player.turned {
+  position: fixed;
+  inset: auto;
+  top: 50%;
+  left: 50%;
+  width: 100dvh;
+  height: 100dvw;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  translate: -50% -50%;
+  rotate: var(--turn, 90deg);
+  &[open] { animation: fade .3s; }
   .bar { padding: 4px max(6px, env(safe-area-inset-bottom)) 4px max(18px, env(safe-area-inset-top)); }
   .switch {
     grid-template-columns: repeat(3, 1fr);
@@ -172,29 +170,32 @@ video { display: block; width: 100%; max-height: 70dvh; aspect-ratio: 16 / 9; ba
     button { flex-direction: row; align-items: center; font-size: 14px; img { width: 56px; } }
   }
 }
-/* Phones turned sideways by hand. */
-@media (orientation: landscape) and (max-height: 500px) {
-  .player { width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border: 0; background: var(--void); overflow: hidden; }
-  .frame { height: 100%; grid-template-rows: auto 1fr auto; }
-  video, .error { height: 100%; min-height: 0; }
-  .bar { padding-block: 0; }
+/* Phones: the video, its native controls and the song switch each get their own row, so nothing overlaps. */
+@media (max-width: 700px), (orientation: landscape) and (max-height: 500px) {
+  .player {
+    width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    border: 0;
+    background: var(--void);
+    overflow: hidden;
+    &.turned { width: 100dvh; height: 100dvw; }
+  }
+  .frame { height: 100%; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--shadow); }
+  video, .error { align-self: stretch; width: 100%; height: 100%; min-height: 0; max-height: none; aspect-ratio: auto; object-fit: contain; }
   .switch {
     grid-template-columns: repeat(3, 1fr);
-    button { padding: 4px 14px; font-size: 15px; img { width: 44px; } }
+    gap: 8px;
+    padding: 8px max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+    background: var(--void);
+    button { flex-direction: row; align-items: center; gap: 8px; padding: 0; font-size: 13px; img { width: 44px; } }
   }
 }
-/* Sideways playback: the picture fills the player, controls float over it and fade while it plays. */
-@media (max-width: 700px) and (orientation: portrait), (orientation: landscape) and (max-height: 500px) {
-  .frame { position: relative; display: block; height: 100%; background: var(--shadow); }
-  video, .error { position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; aspect-ratio: auto; }
-  .bar, .switch {
-    position: absolute;
-    left: 0;
-    right: 0;
-    z-index: 1;
-    transition: opacity .4s;
-  }
-  .bar { top: 0; background: linear-gradient(var(--void), transparent); }
-  .switch { bottom: 0; padding-block: 18px 8px; background: linear-gradient(transparent, var(--void)); button { background: none; } }
-  .frame.playing .switch.idle, .frame.playing:has(.switch.idle) .bar { opacity: 0; pointer-events: none; }
+@media (max-width: 700px) and (orientation: portrait) {
+  .player:not(.turned) .switch button { flex-direction: column; align-items: stretch; img { width: 100%; } }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .bar { padding: max(2px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) 2px max(18px, env(safe-area-inset-left)); }
+  .close { width: 44px; }
 }

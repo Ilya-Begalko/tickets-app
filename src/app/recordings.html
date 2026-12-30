@@ -15,17 +15,16 @@
       </button>
     }
   </div>
-  <dialog #dialog class="player" [attr.aria-label]="current().title" (cancel)="cancel($event)"
+  <dialog #dialog class="player" [class.turned]="turned()" [style.--turn]="turnAngle()" [attr.aria-label]="current().title" (cancel)="cancel($event)"
     (click)="$event.target === dialog && close()">
-    <!-- Media events do not bubble, so play state is tracked on the video itself. -->
-    <div class="frame" [class.playing]="playing()" (pointerdown)="wake()" (pointermove)="playing() && wake()">
+    <div class="frame">
       <div class="bar">
         <p class="eyebrow" lang="en">0{{ (active() ?? 0) + 1 }} · {{ current().title }}</p>
         <button class="close" (click)="close()" [attr.aria-label]="text().close"><app-icon name="close" /></button>
       </div>
       <video #player controls playsinline preload="none" [hidden]="failed()"
         [attr.aria-label]="current().title" (error)="active() !== null && failed.set(true)"
-        (playing)="playing.set(true); wake()" (pause)="playing.set(false)"></video>
+        ></video>
       @if (failed() && active() !== null) {
         <div class="error">
           <img [src]="'media/queen/' + current().image" [alt]="current().alt[locale()]" />
@@ -33,7 +32,7 @@
           <button class="gold" (click)="play(active()!)">{{ text().retry }}</button>
         </div>
       }
-      <div class="switch" [class.idle]="idle()">
+      <div class="switch">
         @for (song of songs; track song.title; let i = $index) {
           <button [attr.aria-pressed]="active() === i" (click)="play(i)" lang="en">
             <img [src]="'media/queen/' + song.image" alt="" />{{ song.title }}
